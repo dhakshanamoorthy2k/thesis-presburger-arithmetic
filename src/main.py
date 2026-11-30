@@ -2,7 +2,7 @@ from core.expressions import (Var, IntConst, Add, MulConst,
 Eq, Lt, Le, Gt, Ge, Divides, And, Or, Not, Exists, ForAll)
 from core.pretty_printer import pretty_print
 from core.pretty_printer import pretty_print_atomicformula, pretty_print_logical, pretty_print_quantified, pretty_print_logical_or_atomic, pretty_print_formula
-
+from core.ast_validation import validate_term_recursive
 from core.parser import Parser
 from core.lexer import tokenize
 from core.pretty_printer import pretty_print, pretty_print_atomicformula,pretty_print_formula
@@ -10,7 +10,18 @@ from core.pretty_printer import pretty_print, pretty_print_atomicformula,pretty_
 # formula =  "3 | (x + 2)"
 
 # formula =  "((x < 10) AND (y > 5)) OR (3 | x)"
-formula = "EXISTS x: FORALL y: EXISTS z: (((2*x + 3*y) < z) AND (5 | (x + y + z)))"
+# formula = "EXISTS x: FORALL y: EXISTS z: (((2*x + 3*y) < z) AND (5 | (x + y + z)))"
+# formula = "2x + 3*y - 5 = 10"
+# formula = "2*x + 3*(y + 5) - 7 = 10"
+# formula = "-2x + 5 = 10"
+# formula = "(2*x + 3*y) < z"
+# formula = "(x < 10 AND y > 5)"
+# formula = "(x + 1) + 2 < 10"
+# formula = "((2*x + 3*y) < z) AND (5 | (x+y))"
+# formula = "NOT (x < 10) OR y > 5 AND z = 3"
+# formula = "EXISTS x: FORALL y: (2*x + 3*y < 10) AND (5 | (x+y))"
+# formula = "EXISTS x: NOT (5 | (x + 2)) AND x >= 0"
+formula = "FORALL x: EXISTS y: FORALL z: (x + y <= z) OR NOT (3 | (x + z))"
 tokens = tokenize(formula)
 
 parser = Parser(tokens)
@@ -20,7 +31,7 @@ result = parser.parse_formula()
 # result = parser.parse_expression()
 
 # result = parser.parse_atom()
-
+print("Original formula:", formula)
 print("AST:", result)
 print("Pretty printed:", pretty_print_formula(result))
 

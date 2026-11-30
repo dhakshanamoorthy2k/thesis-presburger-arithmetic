@@ -44,55 +44,76 @@ class Parser:
     # It checks the type of the current token 
     # and creates the corresponding AST node (IntConst or Var). 
     # If the token is neither an integer nor a variable, it raises a SyntaxError with a message indicating what was expected and what was found.
+    
     def parse_atom(self):
-
         current = self.peek()
 
+        # Parse an integer constant.
         if current.type == "INTEGER":
             token = self.advance()
             return IntConst(int(token.value))
 
+        # Parse a variable.
         elif current.type == "VARIABLE":
             token = self.advance()
             return Var(token.value)
-        
+
+        # Parse a parenthesized arithmetic expression.
         elif current.type == "LPAREN":
-            self.advance()  # consume '('
+            self.advance()
             expression = self.parse_expression()
-            self.expect("RPAREN")  # expect ')'
+            self.expect("RPAREN")
             return expression
 
         else:
             raise SyntaxError(
-            f"Expected an integer,variable, or parenthesized expression, "
-            f"but found {current.type} "
-            f"at position {current.position}"
-        )
+                f"Expected an integer, variable, or "
+                f"parenthesized expression, but found "
+                f"{current.type} at position {current.position}"
+            )
 
+    
     def parse_product(self):
+        sign = 1
+
+        # Handle an optional unary plus or minus.
+        if self.peek().type == "PLUS":
+            self.advance()
+
+        elif self.peek().type == "MINUS":
+            self.advance()
+            sign = -1
 
         current = self.peek()
 
+        # Handle an integer constant or constant multiplication.
         if current.type == "INTEGER":
-
             number = int(self.advance().value)
+            coefficient = sign * number
 
+            # Explicit multiplication: 3 * x
             if self.peek().type == "STAR":
                 self.advance()
-
                 term = self.parse_atom()
-                return MulConst(number, term)
+                return MulConst(coefficient, term)
 
+            # Implicit multiplication: 3x
             elif self.peek().type == "VARIABLE":
                 term = self.parse_atom()
-                return MulConst(number, term)
+                return MulConst(coefficient, term)
 
-            else:
-                return IntConst(number)
+            # A standalone integer constant.
+            return IntConst(coefficient)
 
-        else:
-            return self.parse_atom()
-    
+        # Handle a variable or parenthesized expression.
+        term = self.parse_atom()
+
+        # Apply a negative sign to the term.
+        if sign == -1:
+            return MulConst(-1, term)
+
+        return term
+
     
     #parse_expression:
     #Parse the first multiplication term.
@@ -102,12 +123,15 @@ class Parser:
     # Continue until there are no more addition or subtraction operators.
     def parse_expression(self):
 
+        #parse the first multiplication term
         left = self.parse_product()
 
+        #continue while add or multiplication operators are present
         while self.peek().type in ("PLUS", "MINUS"):
             operator = self.advance()
             right = self.parse_product()
 
+        #construct the AST node
             if operator.type == "PLUS":
                 left = Add(left, right)
             elif operator.type == "MINUS":
@@ -169,6 +193,42 @@ class Parser:
                 f"Expected 'DIVIDES' or 'NOT_DIVIDES', "
             )
 
+    
+    def is_parenthesized_term_in_comparison(self):
+        # This helper determines whether an opening parenthesis
+        # begins an arithmetic term that is followed by a comparison.
+
+        if self.peek().type != "LPAREN":
+            return False
+
+        depth = 0
+        position = self.position
+
+        # Scan tokens without changing the actual parser position.
+        while position < len(self.tokens):
+            token_type = self.tokens[position].type
+
+            if token_type == "LPAREN":
+                depth += 1
+
+            elif token_type == "RPAREN":
+                depth -= 1
+                
+                if depth == 0:
+                    next_position = position + 1
+
+                    if next_position < len(self.tokens):
+                        next_type = self.tokens[next_position].type
+
+                        return next_type in ("EQ", "LT", "LE", "GT", "GE")
+                    return False
+            
+
+            position += 1
+        return False
+       
+
+
     #parse_logical formulas
     def parse_not(self):
 
@@ -177,8 +237,11 @@ class Parser:
             formula = self.parse_not()
             return Not(formula)
 
-        elif self.peek().type == "LPAREN":
-            self.advance()  # consume '('
+        elif(
+            self.peek().type == "LPAREN" and
+            not self.is_parenthesized_term_in_comparison()
+        ):
+            self.advance()  # consume the '(' token
             formula = self.parse_or()
             self.expect("RPAREN")  # expect ')'
             return formula
