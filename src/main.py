@@ -7,6 +7,181 @@ from core.parser import Parser
 from core.lexer import tokenize
 from core.pretty_printer import pretty_print, pretty_print_atomicformula,pretty_print_formula
 
+
+"""
+Main demonstration program for the Presburger Arithmetic project.
+
+This program demonstrates the implemented common infrastructure:
+1. Lexical analysis
+2. Parsing and AST construction
+3. Pretty printing
+4. Recursive AST validation
+5. Variable analysis
+6. Evaluation of a quantifier-free formula
+
+Substitution and quantifier-elimination algorithms are not included
+in this demonstration yet.
+"""
+
+from core.lexer import tokenize
+from core.parser import Parser
+from core.pretty_printer import pretty_print_formula
+
+from core.ast_validation import validate_formula_recursive
+
+from core.variable_analysis import (
+    get_variables,
+    get_free_variables,
+    get_bound_variables
+)
+
+from core.evaluator import evaluate_formula
+
+
+# ---------------------------------------------------------
+# Helper function for displaying demonstration sections
+# ---------------------------------------------------------
+
+def print_section(title):
+    """Display a consistent heading for each implementation phase."""
+
+    print("\n" + "=" * 60)
+    print(title)
+    print("=" * 60)
+
+
+# ---------------------------------------------------------
+# Main demonstration program
+# ---------------------------------------------------------
+
+def main():
+    """Run the implemented Presburger arithmetic components."""
+
+    # Temporary benchmark formula used for the demonstration.
+    formula = (
+        "EXISTS x: (2*x + y < 20) AND (3 | (x + y))"
+    )
+
+    print_section("PRESBURGER ARITHMETIC IMPLEMENTATION")
+
+    print("\nINPUT FORMULA:")
+    print(formula)
+
+    # -----------------------------------------------------
+    # PHASE 1: LEXICAL ANALYSIS
+    # -----------------------------------------------------
+
+    print_section("PHASE 1: LEXER")
+
+    tokens = tokenize(formula)
+
+    print("Generated tokens:")
+    for token in tokens:
+        print(token)
+
+    # -----------------------------------------------------
+    # PHASE 2: PARSING AND AST CONSTRUCTION
+    # -----------------------------------------------------
+
+    print_section("PHASE 2: PARSER")
+
+    parser = Parser(tokens)
+    ast = parser.parse_formula()
+
+    print("AST successfully constructed.")
+    print("\nAST structure:")
+    print(ast)
+
+    # -----------------------------------------------------
+    # PHASE 3: PRETTY PRINTING
+    # -----------------------------------------------------
+
+    print_section("PHASE 3: PRETTY PRINTER")
+
+    print("Readable formula:")
+    print(pretty_print_formula(ast))
+
+    # -----------------------------------------------------
+    # PHASE 4: RECURSIVE AST VALIDATION
+    # -----------------------------------------------------
+
+    print_section("PHASE 4: AST VALIDATION")
+
+    validate_formula_recursive(ast)
+
+    print("AST validation successful.")
+    print("All supported nodes and their children are valid.")
+
+    # -----------------------------------------------------
+    # PHASE 5: VARIABLE ANALYSIS
+    # -----------------------------------------------------
+
+    print_section("PHASE 5: VARIABLE ANALYSIS")
+
+    all_variables = get_variables(ast)
+    free_variables = get_free_variables(ast)
+    bound_variables = get_bound_variables(ast)
+
+    print("All variables:   ", sorted(all_variables))
+    print("Free variables:  ", sorted(free_variables))
+    print("Bound variables: ", sorted(bound_variables))
+
+    # -----------------------------------------------------
+    # PHASE 6: FORMULA EVALUATION
+    # -----------------------------------------------------
+
+    print_section("PHASE 6: EVALUATOR")
+
+    # The current evaluator does not evaluate quantified formulas.
+    # Therefore, use a separate quantifier-free formula here.
+
+    evaluation_input = "(x + y < 10)"
+
+    print("Evaluation formula:")
+    print(evaluation_input)
+
+    evaluation_tokens = tokenize(evaluation_input)
+    evaluation_parser = Parser(evaluation_tokens)
+    evaluation_ast = evaluation_parser.parse_formula()
+
+    assignment = {
+        "x": 2,
+        "y": 3
+    }
+
+    print("Variable assignment:", assignment)
+
+    result = evaluate_formula(evaluation_ast, assignment)
+
+    print("Evaluation result:", result)
+
+    # -----------------------------------------------------
+    # FINAL IMPLEMENTATION SUMMARY
+    # -----------------------------------------------------
+
+    print_section("IMPLEMENTATION SUMMARY")
+
+    print("Lexer:              Demonstrated")
+    print("Parser:             Demonstrated")
+    print("AST construction:   Demonstrated")
+    print("Pretty printer:     Demonstrated")
+    print("AST validation:     Demonstrated")
+    print("Variable analysis:  Demonstrated")
+    print("Evaluator:          Demonstrated")
+
+    print("\nSubstitution:       Currently in progress")
+    print("Cooper's algorithm: Not started")
+
+    print("\nDemonstration completed successfully.")
+
+
+# ---------------------------------------------------------
+# Program entry point
+# ---------------------------------------------------------
+
+if __name__ == "__main__":
+    main()
+
 # formula =  "3 | (x + 2)"
 
 # formula =  "((x < 10) AND (y > 5)) OR (3 | x)"
@@ -21,19 +196,19 @@ from core.pretty_printer import pretty_print, pretty_print_atomicformula,pretty_
 # formula = "NOT (x < 10) OR y > 5 AND z = 3"
 # formula = "EXISTS x: FORALL y: (2*x + 3*y < 10) AND (5 | (x+y))"
 # formula = "EXISTS x: NOT (5 | (x + 2)) AND x >= 0"
-formula = "FORALL x: EXISTS y: FORALL z: (x + y <= z) OR NOT (3 | (x + z))"
-tokens = tokenize(formula)
+# formula = "FORALL x: EXISTS y: FORALL z: (x + y <= z) OR NOT (3 | (x + z))"
+# tokens = tokenize(formula)
 
-parser = Parser(tokens)
-result = parser.parse_formula()
+# parser = Parser(tokens)
+# result = parser.parse_formula()
 # result = parser.parse_expression()
 # result = parser.parse_product()
 # result = parser.parse_expression()
 
 # result = parser.parse_atom()
-print("Original formula:", formula)
-print("AST:", result)
-print("Pretty printed:", pretty_print_formula(result))
+# print("Original formula:", formula)
+# print("AST:", result)
+# print("Pretty printed:", pretty_print_formula(result))
 
 # formula ="EXISTS x: 2*x + 15"
 # tokens = tokenize(formula)
